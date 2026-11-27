@@ -1,0 +1,7 @@
+.pageHeader { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.pageTitle { font-size: 22px; font-weight: 700; }
+.pageDesc { color: var(--text-muted); margin-top: 2px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.stack { display: grid; gap: 20px; }
+.notice { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning); margin-bottom: 18px; }
+.featureList { margin: 0; padding-left: 20px; display: grid; gap: 6px; }

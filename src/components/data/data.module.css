@@ -1,0 +1,23 @@
+.wrapper { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.search { position: relative; flex: 1 1 240px; max-width: 360px; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.searchInput, .select { height: 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); padding: 0 12px; }
+.searchInput { width: 100%; padding-left: 34px; }
+.spacer { flex: 1; }
+.scroll { overflow-x: auto; }
+.table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); background: var(--surface-2); padding: 10px 16px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.table td { padding: 11px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tbody tr:last-child td { border-bottom: none; }
+.rowClickable { cursor: pointer; }
+.rowClickable:hover td { background: var(--surface-2); }
+.sortBtn { display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 0; font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.right { text-align: right !important; }
+.footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 13px; }
+.pager { display: flex; align-items: center; gap: 8px; }
+
+.stat { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.statIcon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); flex-shrink: 0; }
+.statLabel { color: var(--text-muted); font-size: 13px; }
+.statValue { font-size: 22px; font-weight: 700; }
+.statHint { font-size: 12px; color: var(--text-muted); }

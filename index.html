@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestion hospitalière</title>
+    <style>
+      :root {
+        --bg-deep: #061318;
+        --bg-mid: #0c222b;
+        --teal: #0ea5a4;
+        --teal-glow: #2dd4bf;
+        --red: #ef4444;
+        --amber: #f59e0b;
+        --white: #f8fafc;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background-color: #f8fafc;
+        overflow: hidden;
+      }
+
+      #hospital-scene-loader {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background:
+          radial-gradient(circle at 50% 48%, rgba(45, 212, 191, 0.16), transparent 58%),
+          radial-gradient(circle at 25% 55%, rgba(14, 165, 164, 0.08), transparent 45%),
+          linear-gradient(180deg, var(--bg-mid) 0%, var(--bg-deep) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        transition: opacity 0.6s ease, transform 0.6s ease, visibility 0.6s ease;
+      }
+
+      #hospital-scene-loader.fade-out {
+        opacity: 0;
+        transform: scale(1.03);
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .scene-stage {
+        position: relative;
+        width: min(760px, 96vw);
+        height: min(440px, 84vh);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Double anneau circulaire de 10 secondes */
+      .ring-svg {
+        position: absolute;
+        width: min(410px, 82vw);
+        height: min(410px, 82vw);
+        transform: rotate(-90deg);
+        opacity: 0.85;
+      }
+
+      .ring-progress {
+        stroke-dasharray: 1162.4;
+        stroke-dashoffset: 1162.4;
+        animation: ringFill10s 10s linear forwards;
+      }
+
+      .ring-inner-spin {
+        transform-origin: 205px 205px;
+        animation: slowOrbit 24s linear infinite;
+      }
+
+      /* Illustration centrale agrandie */
+      .illustration-svg {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+      }
+
+      .cross-pulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: crossBeat 1.25s ease-in-out infinite;
+      }
+
+      .beacon-wave {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: radarPing 2s ease-out infinite;
+      }
+
+      .window-blink-a {
+        animation: winGlow 2.6s ease-in-out infinite;
+      }
+
+      .window-blink-b {
+        animation: winGlow 2.6s ease-in-out 0.9s infinite;
+      }
+
+      .window-blink-c {
+        animation: winGlow 2.6s ease-in-out 1.8s infinite;
+      }
+
+      .ecg-wave {
+        stroke-dasharray: 760;
+        stroke-dashoffset: 760;
+        animation: ecgSweep 2.6s linear infinite;
+      }
+
+      .ambulance-ride {
+        animation: ambDrive10s 10s linear forwards;
+      }
+
+      .siren-flash {
+        animation: sirenToggle 0.45s infinite alternate;
+      }
+
+      .siren-halo {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: haloPulse 0.45s infinite alternate;
+      }
+
+      .headlight-beam {
+        animation: beamFlicker 1.8s ease-in-out infinite;
+      }
+
+      .tire-spin {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: wheelSpin 0.5s linear infinite;
+      }
+
+      @keyframes ringFill10s {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes slowOrbit {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes crossBeat {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        18% {
+          transform: scale(1.18);
+        }
+        36% {
+          transform: scale(0.95);
+        }
+        54% {
+          transform: scale(1.1);
+        }
+      }
+
+      @keyframes radarPing {
+        0% {
+          transform: scale(0.6);
+          opacity: 0.85;
+        }
+        100% {
+          transform: scale(2.2);
+          opacity: 0;
+        }
+      }
+
+      @keyframes winGlow {
+        0%,
+        100% {
+          opacity: 0.22;
+        }
+        50% {
+          opacity: 0.95;
+        }
+      }
+
+      @keyframes ecgSweep {
+        0% {
+          stroke-dashoffset: 760;
+        }
+        82%,
+        100% {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes ambDrive10s {
+        0% {
+          transform: translate(238px, 232px);
+        }
+        100% {
+          transform: translate(555px, 232px);
+        }
+      }
+
+      @keyframes sirenToggle {
+        0% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0.18;
+        }
+      }
+
+      @keyframes haloPulse {
+        0% {
+          transform: scale(1.15);
+          opacity: 0.55;
+        }
+        100% {
+          transform: scale(0.75);
+          opacity: 0.08;
+        }
+      }
+
+      @keyframes beamFlicker {
+        0%,
+        100% {
+          opacity: 0.35;
+        }
+        50% {
+          opacity: 0.55;
+        }
+      }
+
+      @keyframes wheelSpin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hospital-scene-loader" aria-hidden="true">
+      <div class="scene-stage">
+        <!-- Double anneau de progression sur 10 secondes -->
+        <svg class="ring-svg" viewBox="0 0 410 410" fill="none">
+          <circle cx="205" cy="205" r="185" stroke="rgba(255,255,255,0.07)" stroke-width="2" />
+          <circle
+            class="ring-inner-spin"
+            cx="205"
+            cy="205"
+            r="173"
+            stroke="rgba(45, 212, 191, 0.18)"
+            stroke-width="1.2"
+            stroke-dasharray="4 10"
+          />
+          <circle
+            class="ring-progress"
+            cx="205"
+            cy="205"
+            r="185"
+            stroke="#2dd4bf"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
+        </svg>
+
+        <!-- Illustration hospitalière détaillée -->
+        <svg class="illustration-svg" viewBox="0 0 720 360" fill="none">
+          <defs>
+            <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#fef08a" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="buildingGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#163b4a" />
+              <stop offset="100%" stop-color="#0b1f28" />
+            </linearGradient>
+          </defs>
+
+          <!-- Grille clinique légère en arrière-plan -->
+          <g stroke="rgba(45, 212, 191, 0.06)" stroke-width="1">
+            <line x1="60" y1="120" x2="660" y2="120" />
+            <line x1="60" y1="155" x2="660" y2="155" />
+            <line x1="60" y1="190" x2="660" y2="190" />
+            <line x1="60" y1="225" x2="660" y2="225" />
+          </g>
+
+          <!-- Double tracé ECG en arrière-plan -->
+          <path
+            d="M35 178 H195 L218 132 L245 234 L274 74 L302 206 L324 178 H455 L476 142 L500 212 L522 178 H685"
+            stroke="rgba(45, 212, 191, 0.1)"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            class="ecg-wave"
+            d="M35 178 H195 L218 132 L245 234 L274 74 L302 206 L324 178 H455 L476 142 L500 212 L522 178 H685"
+            stroke="rgba(45, 212, 191, 0.42)"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <!-- Complexe hospitalier détaillé -->
+          <g id="hospital-complex">
+            <!-- Antenne / balise supérieure -->
+            <line x1="145" y1="54" x2="145" y2="74" stroke="#5eead4" stroke-width="2" stroke-linecap="round" />
+            <circle cx="145" cy="52" r="3" fill="#2dd4bf" />
+            <circle class="beacon-wave" cx="145" cy="52" r="8" stroke="#2dd4bf" stroke-width="1.4" />
+
+            <!-- Aile gauche (Consultations / Imagerie) -->
+            <rect x="44" y="132" width="54" height="134" rx="5" fill="#0d2631" stroke="#5eead4" stroke-width="2" />
+            <line x1="44" y1="144" x2="98" y2="144" stroke="rgba(94, 234, 212, 0.35)" stroke-width="1.5" />
+
+            <!-- Pavillon central principal -->
+            <rect x="98" y="74" width="94" height="192" rx="6" fill="url(#buildingGrad)" stroke="#2dd4bf" stroke-width="2.5" />
+            <rect x="106" y="82" width="78" height="44" rx="4" fill="rgba(7, 21, 27, 0.55)" stroke="rgba(45, 212, 191, 0.25)" stroke-width="1.2" />
+
+            <!-- Aile droite (Urgences + Auvent ambulance) -->
+            <rect x="192" y="156" width="46" height="110" rx="5" fill="#0d2631" stroke="#5eead4" stroke-width="2" />
+            <!-- Auvent d'accueil urgences -->
+            <path d="M238 206H272L266 216H238V206Z" fill="#163b4a" stroke="#2dd4bf" stroke-width="1.8" stroke-linejoin="round" />
+            <line x1="264" y1="216" x2="264" y2="266" stroke="#5eead4" stroke-width="2" />
+
+            <!-- Croix médicale centrale battante -->
+            <g class="cross-pulse">
+              <rect x="129" y="88" width="32" height="32" rx="7" fill="rgba(239, 68, 68, 0.18)" stroke="#ef4444" stroke-width="1.8" />
+              <path d="M145 95V113M136 104H154" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" />
+            </g>
+
+            <!-- Fenêtres pavillon central (3 étages x 3 baies) -->
+            <rect class="window-blink-a" x="113" y="138" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-b" x="137" y="138" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-c" x="161" y="138" width="16" height="13" rx="2.5" fill="#5eead4" />
+
+            <rect class="window-blink-c" x="113" y="160" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-a" x="137" y="160" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-b" x="161" y="160" width="16" height="13" rx="2.5" fill="#5eead4" />
+
+            <rect class="window-blink-b" x="113" y="182" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-c" x="137" y="182" width="16" height="13" rx="2.5" fill="#5eead4" />
+            <rect class="window-blink-a" x="161" y="182" width="16" height="13" rx="2.5" fill="#5eead4" />
+
+            <!-- Fenêtres aile gauche -->
+            <rect class="window-blink-b" x="57" y="156" width="12" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-a" x="75" y="156" width="12" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-c" x="57" y="178" width="12" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-b" x="75" y="178" width="12" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-a" x="57" y="200" width="12" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-c" x="75" y="200" width="12" height="12" rx="2" fill="#5eead4" />
+
+            <!-- Fenêtres aile droite -->
+            <rect class="window-blink-a" x="204" y="172" width="22" height="12" rx="2" fill="#5eead4" />
+            <rect class="window-blink-b" x="204" y="192" width="22" height="12" rx="2" fill="#5eead4" />
+
+            <!-- Sas vitré d'entrée principale -->
+            <rect x="129" y="220" width="32" height="46" rx="3" fill="#07151b" stroke="#2dd4bf" stroke-width="2.2" />
+            <line x1="145" y1="220" x2="145" y2="266" stroke="rgba(45, 212, 191, 0.45)" stroke-width="1.4" />
+          </g>
+
+          <!-- Chaussée et marquage au sol -->
+          <line x1="28" y1="266" x2="692" y2="266" stroke="rgba(255, 255, 255, 0.24)" stroke-width="2.5" stroke-linecap="round" />
+          <line
+            x1="274"
+            y1="266"
+            x2="682"
+            y2="266"
+            stroke="#2dd4bf"
+            stroke-width="1.8"
+            stroke-dasharray="10 12"
+            opacity="0.6"
+          />
+
+          <!-- Ambulance détaillée qui traverse la scène en 10 secondes -->
+          <g class="ambulance-ride">
+            <!-- Halo + Gyrophare -->
+            <circle class="siren-halo" cx="52" cy="-7" r="11" fill="rgba(239, 68, 68, 0.45)" />
+            <rect class="siren-flash" x="46" y="-9" width="12" height="5" rx="2" fill="#ef4444" />
+
+            <!-- Faisceau de phare avant -->
+            <polygon class="headlight-beam" points="86,18 124,10 124,28 86,24" fill="url(#beamGrad)" />
+
+            <!-- Châssis & cellule sanitaire -->
+            <path
+              d="M6 3C6 1.3 7.3 0 9 0H56C57.7 0 59 1.3 59 3V12H73L85 23V30C85 31.7 83.7 33 82 33H76M32 33H58M19 33H10C8.3 33 7 31.7 7 30V23"
+              fill="#12303d"
+              stroke="#f8fafc"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Bande de signalisation latérale -->
+            <line x1="8" y1="23" x2="83" y2="23" stroke="#2dd4bf" stroke-width="2" opacity="0.85" />
+
+            <!-- Croix d'urgence sur le flanc -->
+            <path d="M31 8V18M26 13H36" stroke="#ef4444" stroke-width="3" stroke-linecap="round" />
+
+            <!-- Pare-brise cabine -->
+            <path
+              d="M59 14H71.5L79.5 21.5H59V14Z"
+              fill="rgba(45, 212, 191, 0.28)"
+              stroke="#5eead4"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+
+            <!-- Phare avant et feu arrière -->
+            <rect x="82" y="19" width="3" height="4.5" rx="1" fill="#fef08a" />
+            <rect x="5" y="18" width="2.5" height="5" rx="1" fill="#ef4444" />
+
+            <!-- Roue arrière à rayons -->
+            <g class="tire-spin">
+              <circle cx="25.5" cy="33" r="6.5" fill="#061318" stroke="#2dd4bf" stroke-width="2.4" />
+              <line x1="25.5" y1="27.5" x2="25.5" y2="38.5" stroke="#5eead4" stroke-width="1.3" />
+              <line x1="20" y1="33" x2="31" y2="33" stroke="#5eead4" stroke-width="1.3" />
+              <circle cx="25.5" cy="33" r="2" fill="#f8fafc" />
+            </g>
+
+            <!-- Roue avant à rayons -->
+            <g class="tire-spin">
+              <circle cx="67.5" cy="33" r="6.5" fill="#061318" stroke="#2dd4bf" stroke-width="2.4" />
+              <line x1="67.5" y1="27.5" x2="67.5" y2="38.5" stroke="#5eead4" stroke-width="1.3" />
+              <line x1="62" y1="33" x2="73" y2="33" stroke="#5eead4" stroke-width="1.3" />
+              <circle cx="67.5" cy="33" r="2" fill="#f8fafc" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div id="root"></div>
+
+    <script>
+      (function () {
+        const DURATION = 10000;
+        const loader = document.getElementById("hospital-scene-loader");
+
+        setTimeout(() => {
+          loader.classList.add("fade-out");
+          setTimeout(() => {
+            loader.remove();
+          }, 650);
+        }, DURATION);
+      })();
+    </script>
+
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

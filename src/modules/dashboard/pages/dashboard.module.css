@@ -1,0 +1,8 @@
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+@media (max-width: 480px) { .charts { grid-template-columns: 1fr; } }
+.chart { height: 280px; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+.action { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); transition: border-color 0.15s, transform 0.15s; }
+.action:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+.action svg { color: var(--primary); }

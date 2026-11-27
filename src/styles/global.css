@@ -1,0 +1,86 @@
+:root {
+  --font: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --sidebar-width: 264px;
+  --topbar-height: 60px;
+
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --primary: #0e7490;
+  --primary-hover: #0c6178;
+  --primary-soft: #e0f2f7;
+  --on-primary: #ffffff;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #b91c1c;
+  --danger-soft: #fee2e2;
+  --info: #1d4ed8;
+  --info-soft: #dbeafe;
+  --sidebar-bg: #0b2f3a;
+  --sidebar-text: #b6d0d8;
+  --sidebar-active: #134b5c;
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 10px 30px rgba(15, 23, 42, 0.18);
+  --chart-1: #0e7490;
+  --chart-2: #6366f1;
+  --chart-3: #f59e0b;
+  --chart-4: #10b981;
+  --chart-5: #ef4444;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0b1220;
+  --surface: #111a2c;
+  --surface-2: #162036;
+  --border: #243049;
+  --text: #e5ecf6;
+  --text-muted: #93a3bb;
+  --primary: #22b8d6;
+  --primary-hover: #4cc6e0;
+  --primary-soft: #0f2f3b;
+  --on-primary: #06202a;
+  --success: #4ade80;
+  --success-soft: #11301d;
+  --warning: #fbbf24;
+  --warning-soft: #33260a;
+  --danger: #f87171;
+  --danger-soft: #3a1414;
+  --info: #7aa7ff;
+  --info-soft: #14254a;
+  --sidebar-bg: #08101d;
+  --sidebar-text: #9fb3cc;
+  --sidebar-active: #15243b;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+p { margin: 0; }
+a { color: var(--primary); text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+table { border-collapse: collapse; width: 100%; }
+
+/* Défilement possible partout, mais sans barre visible. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
