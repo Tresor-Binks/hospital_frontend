@@ -10,9 +10,10 @@ import { Tabs } from '@/components/ui/Tabs'
 import { RequirePermission } from '@/core/auth/RequirePermission'
 import { useAction } from '@/core/api/useAction'
 import { formatDateTime, formatMoney } from '@/lib/format'
-import { pharmacyService } from '../services/pharmacyService'
+import { stockService } from '@/modules/stocks/services/stockService'
+import { pharmacyService, type PrescriptionRow } from '../services/pharmacyService'
 
-type Row = Awaited<ReturnType<typeof pharmacyService.listPrescriptions>>[number]
+type Row = PrescriptionRow
 type View = 'pending' | 'dispensed' | 'all'
 
 function PaymentBadge({ p }: { p: Row }) {
@@ -23,7 +24,7 @@ function PaymentBadge({ p }: { p: Row }) {
 
 export default function PrescriptionsPage() {
   const query = useQuery({ queryKey: ['prescriptions'], queryFn: pharmacyService.listPrescriptions, refetchInterval: 15_000 })
-  const products = useQuery({ queryKey: ['products'], queryFn: pharmacyService.listProducts })
+  const products = useQuery({ queryKey: ['products'], queryFn: stockService.listProducts })
   const [view, setView] = useState<View>('pending')
   const [openId, setOpenId] = useState<string | null>(null)
   const dispense = useAction(pharmacyService.dispense, { success: 'Ordonnance délivrée : stock mis à jour', onSuccess: () => setOpenId(null) })

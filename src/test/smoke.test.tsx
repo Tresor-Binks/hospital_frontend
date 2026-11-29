@@ -70,25 +70,27 @@ describe('navigation par rôle', () => {
   })
 })
 
-describe('activation des modules', () => {
-  it('un module désactivé disparaît du menu et sa route est bloquée', async () => {
+describe('activation des services', () => {
+  it('refuse de retirer un service ayant du travail en cours ; un service inutilisé disparaît du menu et sa route est bloquée', async () => {
     loginAs('u2') // administrateur
     render(<App />)
     await go('/administration')
-    const toggle = await screen.findByRole('checkbox', { name: 'Activer le module Laboratoire' }, wait)
-    expect(toggle).toBeChecked()
-    await userEvent.click(toggle)
-    await waitFor(() => expect(toggle).not.toBeChecked(), wait)
-    // les modules « toujours actifs » ne sont pas modifiables
+    const lab = await screen.findByRole('checkbox', { name: 'Activer le module Laboratoire' }, wait)
+    await userEvent.click(lab)
+    expect(await screen.findByText(/examen\(s\) de laboratoire en cours/, undefined, wait)).toBeInTheDocument()
+    expect(lab).toBeChecked()
+    const hr = screen.getByRole('checkbox', { name: 'Activer le module Ressources humaines' })
+    await userEvent.click(hr)
+    await waitFor(() => expect(hr).not.toBeChecked(), wait)
     expect(screen.getByRole('checkbox', { name: 'Activer le module Administration' })).toBeDisabled()
 
     cleanup()
     loginAs('u1') // directeur
     render(<App />)
-    await go('/laboratoire')
+    await go('/ressources-humaines')
     expect(await screen.findByText('Module désactivé', undefined, wait)).toBeInTheDocument()
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' })
-    expect(within(nav).queryByRole('link', { name: /^Laboratoire/ })).toBeNull()
+    expect(within(nav).queryByRole('link', { name: /^Ressources humaines/ })).toBeNull()
     expect(within(nav).getByRole('link', { name: /^Imagerie/ })).toBeInTheDocument()
   })
 })

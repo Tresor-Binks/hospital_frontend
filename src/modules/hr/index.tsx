@@ -1,18 +1,14 @@
 import { BriefcaseBusiness } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const hrModule = createPlaceholderModule({
-  id: 'hr',
-  label: 'Ressources humaines',
-  description: 'Personnel et plannings',
-  icon: BriefcaseBusiness,
-  group: 'Gestion',
-  basePath: '/ressources-humaines',
-  plannedFeatures: [
-    'Dossiers du personnel',
-    'Plannings de garde',
-    'Congés et absences',
-    'Paie (préparation)',
+export const hrModule: ModuleManifest = {
+  id: 'hr', label: 'Ressources humaines', description: 'Personnel, congés et gardes', icon: BriefcaseBusiness, group: 'Gestion',
+  basePath: '/ressources-humaines', requiredPermission: 'hr:view', implemented: true,
+  navItems: [{ label: 'Personnel', path: '' }, { label: 'Congés', path: 'conges' }, { label: 'Planning de garde', path: 'gardes' }],
+  routes: [
+    { index: true, element: lazyPage(() => import('./pages/EmployeesPage')) },
+    { path: 'conges', element: lazyPage(() => import('./pages/LeavesPage')) },
+    { path: 'gardes', element: lazyPage(() => import('./pages/ShiftsPage')) },
   ],
-})
+}

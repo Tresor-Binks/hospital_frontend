@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, ChevronRight, Eye, EyeOff, HeartPulse, Lock, Moon, Search, ShieldCheck, Sun, Users, Workflow } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ChevronRight, Eye, EyeOff, Lock, Moon, Search, ShieldCheck, Sun, Users, Workflow } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
+import { Logo } from '@/components/layout/Logo'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/core/auth/AuthContext'
 import { getRole } from '@/core/auth/roles'
 import { loadUsers } from '@/core/auth/userStore'
 import { fr } from '@/core/i18n/fr'
+import { PASSWORD_RULES, validateNewPassword } from '@/core/auth/passwordPolicy'
+import { loadCredentials } from '@/core/auth/credentialStore'
 import type { RoleId, User } from '@/core/types'
 import { useTheme } from '@/app/ThemeProvider'
 import { initials } from '@/lib/format'
@@ -27,9 +30,46 @@ const HIGHLIGHTS = [
 function Brand() {
   return (
     <div className={styles.logo}>
-      <span className={styles.logoIcon}><HeartPulse size={22} /></span>
-      {fr.appName}
+      <Logo size={46} />
+      <span><span style={{ display: 'block', letterSpacing: '0.1em' }}>{fr.appName}</span><span style={{ display: 'block', fontSize: 12, fontWeight: 500, opacity: 0.7 }}>{fr.appFullName}</span></span>
     </div>
+  )
+}
+
+function SetPasswordStep({ user, tempCode, onBack, onSuccess }: { user: User; tempCode: string; onBack: () => void; onSuccess: () => void }) {
+  const { completeFirstLogin } = useAuth()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [visible, setVisible] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const problem = validateNewPassword(password, confirm, tempCode)
+    if (problem) { setError(problem); return }
+    setBusy(true)
+    try { await completeFirstLogin({ userId: user.id, tempCode, password, confirm }); onSuccess() }
+    catch (err) { setError(err instanceof Error ? err.message : 'Impossible de définir le mot de passe.') }
+    finally { setBusy(false) }
+  }
+  return (
+    <form className={styles.panel} onSubmit={submit} style={accent(user)} noValidate>
+      <button type="button" className={styles.back} onClick={onBack}><ArrowLeft size={16} /> Annuler</button>
+      <h1 className={styles.title}>Bienvenue, {user.fullName.split(' ').slice(-2, -1)[0] ?? ''}</h1>
+      <p className={styles.subtitle}>C’est votre première connexion. Définissez votre mot de passe personnel pour continuer.</p>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor="new-password">Nouveau mot de passe</label>
+        <div className={styles.inputWrap}><Lock size={17} /><input id="new-password" className={styles.input} type={visible ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); setError('') }} autoFocus />
+          <button type="button" className={styles.eye} onClick={() => setVisible((v) => !v)} aria-label={visible ? 'Masquer' : 'Afficher'}>{visible ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
+        <ul style={{ margin: '4px 0 0', paddingLeft: 18, fontSize: 12, color: 'var(--text-muted)' }}>{PASSWORD_RULES.map((r) => <li key={r.id} style={{ color: r.test(password) ? 'var(--success)' : undefined }}>{r.label}</li>)}</ul>
+      </div>
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor="confirm-password">Confirmer le mot de passe</label>
+        <div className={styles.inputWrap}><Lock size={17} /><input id="confirm-password" className={styles.input} type={visible ? 'text' : 'password'} value={confirm} onChange={(e) => { setConfirm(e.target.value); setError('') }} /></div>
+        {error && <div className={styles.error} role="alert"><AlertCircle size={15} /> {error}</div>}
+      </div>
+      <button type="submit" className={styles.submit} disabled={busy}>{busy ? <><span className={styles.spinner} /> Enregistrement…</> : 'Définir le mot de passe et entrer'}</button>
+    </form>
   )
 }
 
@@ -53,7 +93,7 @@ function ProfileStep({ onSelect }: { onSelect: (user: User) => void }) {
               <div className={styles.profileName}>{u.fullName}</div>
               <div className={styles.profileRole}>{getRole(u.roleId).label}</div>
             </span>
-            {u.active ? <ChevronRight size={18} className={styles.chevron} /> : <Badge tone="neutral">Désactivé</Badge>}
+            {!u.active ? <Badge tone="neutral">Désactivé</Badge> : loadCredentials()[u.id]?.mustChange ? <Badge tone="warning">Première connexion</Badge> : <ChevronRight size={18} className={styles.chevron} />}
           </button>
         ))}
         {filtered.length === 0 && <div className={styles.empty}>Aucun profil ne correspond à votre recherche.</div>}
@@ -62,7 +102,7 @@ function ProfileStep({ onSelect }: { onSelect: (user: User) => void }) {
   )
 }
 
-function PasswordStep({ user, onBack, onSuccess }: { user: User; onBack: () => void; onSuccess: () => void }) {
+function PasswordStep({ user, onBack, onSuccess, onMustChange }: { user: User; onBack: () => void; onSuccess: () => void; onMustChange: (tempCode: string) => void }) {
   const { login } = useAuth()
   const [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false)
@@ -78,8 +118,9 @@ function PasswordStep({ user, onBack, onSuccess }: { user: User; onBack: () => v
     setBusy(true)
     setError('')
     try {
-      await login(user.id, password)
-      onSuccess()
+      const status = await login(user.id, password)
+      if (status === 'mustChange') onMustChange(password)
+      else onSuccess()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Connexion impossible.')
       setShakeKey((k) => k + 1)
@@ -126,6 +167,7 @@ export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [selected, setSelected] = useState<User | null>(null)
+  const [tempCode, setTempCode] = useState<string | null>(null)
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   if (user) return <Navigate to={from} replace />
@@ -146,16 +188,18 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
-        <div className={styles.brandFoot}>© {new Date().getFullYear()} {fr.appName}</div>
+        <div className={styles.brandFoot}>© {new Date().getFullYear()} {fr.appName} · {fr.appFullName}</div>
       </aside>
 
       <main className={styles.side}>
         <Button className={styles.themeBtn} variant="ghost" iconOnly aria-label="Changer de thème" onClick={toggleTheme} icon={theme === 'light' ? <Moon size={18} /> : <Sun size={18} />} />
         <div style={{ width: '100%', maxWidth: 440 }}>
-          <div className={styles.mobileBrand}><span className={styles.logoIcon}><HeartPulse size={20} /></span>{fr.appName}</div>
-          {selected
-            ? <PasswordStep key={selected.id} user={selected} onBack={() => setSelected(null)} onSuccess={() => navigate(from, { replace: true })} />
-            : <ProfileStep onSelect={setSelected} />}
+          <div className={styles.mobileBrand}><Logo size={40} /><span>{fr.appName} <span style={{ fontWeight: 500, color: 'var(--text-muted)', fontSize: 13 }}>· {fr.appFullName}</span></span></div>
+          {selected && tempCode !== null
+            ? <SetPasswordStep key={`set-${selected.id}`} user={selected} tempCode={tempCode} onBack={() => { setTempCode(null); setSelected(null) }} onSuccess={() => navigate(from, { replace: true })} />
+            : selected
+              ? <PasswordStep key={selected.id} user={selected} onBack={() => setSelected(null)} onSuccess={() => navigate(from, { replace: true })} onMustChange={setTempCode} />
+              : <ProfileStep onSelect={setSelected} />}
         </div>
       </main>
     </div>

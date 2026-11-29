@@ -1,6 +1,7 @@
 // Textes communs centralisés (point de départ pour une internationalisation éventuelle).
 export const fr = {
-  appName: 'Gestion Hospitalière',
+  appName: 'HMS',
+  appFullName: 'Hospital Management System',
   common: {
     search: 'Rechercher',
     loading: 'Chargement…',

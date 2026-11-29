@@ -19,6 +19,9 @@ import { invoiceService } from '@/modules/billing/services/invoiceService'
 import { patientService } from '@/modules/patients/services/patientService'
 import { pharmacyService } from '@/modules/pharmacy/services/pharmacyService'
 import { ACT_CATALOG } from '../catalog'
+import { useModules } from '@/core/modules/ModulesContext'
+import { LAB_CATALOG, IMAGING_CATALOG, WARDS } from '@/modules/exams/catalog'
+import { examService } from '@/modules/exams/examService'
 import { PrescriptionEditor } from '../components/PrescriptionEditor'
 import { buildInvoiceLines, consultationService, type ConsultationDraft } from '../services/consultationService'
 import { CONSULTATION_STATUS } from './ConsultationsPage'
@@ -36,6 +39,9 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
   const [diagnosis, setDiagnosis] = useState(c.diagnosis ?? '')
   const [acts, setActs] = useState<string[]>((c.acts ?? []).map((a) => a.label))
   const [rx, setRx] = useState<PrescriptionLine[]>(c.prescriptionDraft ?? [])
+  const [exams, setExams] = useState<string[]>((c.examRequests ?? []).map((e) => e.code))
+  const [hosp, setHosp] = useState({ on: !!c.hospitalizationRequest, ward: c.hospitalizationRequest?.ward ?? WARDS[0].name, reason: c.hospitalizationRequest?.reason ?? '' })
+  const { isEnabled } = useModules()
   const [followUp, setFollowUp] = useState(false)
   const [showErrors, setShowErrors] = useState(false)
   const [confirming, setConfirming] = useState(false)
@@ -46,6 +52,7 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
   const invoices = useQuery({ queryKey: ['invoices'], queryFn: invoiceService.list, enabled: readOnly && !!c.invoiceId })
   const prescriptions = useQuery({ queryKey: ['prescriptions'], queryFn: pharmacyService.listPrescriptions, enabled: readOnly && !!c.prescriptionId })
 
+  const recentExams = useQuery({ queryKey: ['exams', 'patient', c.patientId], queryFn: () => examService.listCompletedForPatient(c.patientId) })
   const patient = patients.data?.find((p) => p.id === c.patientId)
   const service = appointments.data?.find((a) => a.id === c.appointmentId)?.service ?? 'Médecine générale'
   const shownRx = readOnly && rx.length === 0 ? prescriptions.data?.find((p) => p.id === c.prescriptionId)?.lines ?? [] : rx
@@ -53,7 +60,12 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
   const draft = (): ConsultationDraft => ({
     reason: reason.trim(),
     vitals: { weightKg: num(vit.weight), temperatureC: num(vit.temp), bloodPressure: vit.bp.trim() || undefined, heartRate: num(vit.hr) },
-    notes: notes.trim(), diagnosis: diagnosis.trim(), acts: ACT_CATALOG.filter((a) => acts.includes(a.label)), prescriptionDraft: rx,
+    notes: notes.trim(), diagnosis: diagnosis.trim(), acts: ACT_CATALOG.filter((a) => acts.includes(a.label)), prescriptionDraft: isEnabled('pharmacy') ? rx : [],
+    examRequests: [
+      ...(isEnabled('laboratory') ? LAB_CATALOG.filter((t) => exams.includes(t.code)).map((t) => ({ kind: 'lab' as const, code: t.code, label: t.label, price: t.price })) : []),
+      ...(isEnabled('imaging') ? IMAGING_CATALOG.filter((t) => exams.includes(t.code)).map((t) => ({ kind: 'imaging' as const, code: t.code, label: t.label, price: t.price })) : []),
+    ],
+    hospitalizationRequest: isEnabled('hospitalization') && hosp.on ? { ward: hosp.ward, reason: hosp.reason.trim() } : undefined,
   })
   const lines = buildInvoiceLines({ ...c, ...draft() }, service)
   const total = lines.reduce((s, l) => s + l.quantity * l.unitPrice, 0)
@@ -66,7 +78,7 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
 
   const askComplete = () => {
     setShowErrors(true)
-    if (!diagnosis.trim() || !reason.trim()) return
+    if (!diagnosis.trim() || !reason.trim() || (isEnabled('hospitalization') && hosp.on && !hosp.reason.trim())) return
     setConfirming(true)
   }
   const field = (label: string, value: string, set: (v: string) => void, extra: { error?: string; placeholder?: string } = {}) => (
@@ -103,9 +115,38 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
               {field('Diagnostic', diagnosis, setDiagnosis, { error: showErrors && !diagnosis.trim() ? 'Le diagnostic est obligatoire pour terminer' : undefined })}
             </div>
           </Card>
-          <Card title="Ordonnance">
-            <PrescriptionEditor lines={shownRx} onChange={setRx} readOnly={readOnly} />
-          </Card>
+          {isEnabled('pharmacy') && (
+            <Card title="Ordonnance">
+              <PrescriptionEditor lines={shownRx} onChange={setRx} readOnly={readOnly} />
+            </Card>
+          )}
+          {(isEnabled('laboratory') || isEnabled('imaging')) && (
+            <Card title="Examens complémentaires">
+              {([['laboratory', 'Laboratoire', LAB_CATALOG], ['imaging', 'Imagerie', IMAGING_CATALOG]] as const).filter(([m]) => isEnabled(m)).map(([m, title, catalog]) => (
+                <div key={m} style={{ marginBottom: 10 }}>
+                  <div className={styles.muted} style={{ marginBottom: 6 }}>{title}</div>
+                  <div className={styles.acts}>
+                    {catalog.map((t) => { const on = exams.includes(t.code); return (
+                      <label key={t.code} className={`${styles.act} ${on ? styles.actOn : ''}`}>
+                        <input type="checkbox" checked={on} disabled={readOnly} onChange={() => setExams(on ? exams.filter((x) => x !== t.code) : [...exams, t.code])} />
+                        {t.label} · {formatMoney(t.price)}
+                      </label>) })}
+                  </div>
+                </div>
+              ))}
+            </Card>
+          )}
+          {isEnabled('hospitalization') && (
+            <Card title="Hospitalisation">
+              <label className={styles.checkRow}><input type="checkbox" checked={hosp.on} disabled={readOnly} onChange={(e) => setHosp({ ...hosp, on: e.target.checked })} /> Demander l’hospitalisation du patient</label>
+              {hosp.on && (
+                <div className={formStyles.grid2} style={{ marginTop: 12 }}>
+                  <FormField label="Service"><select className={formStyles.control} disabled={readOnly} value={hosp.ward} onChange={(e) => setHosp({ ...hosp, ward: e.target.value })}>{WARDS.map((w) => <option key={w.name}>{w.name}</option>)}</select></FormField>
+                  <FormField label="Motif" error={showErrors && !hosp.reason.trim() ? 'Obligatoire' : undefined}><input className={formStyles.control} disabled={readOnly} value={hosp.reason} onChange={(e) => setHosp({ ...hosp, reason: e.target.value })} /></FormField>
+                </div>
+              )}
+            </Card>
+          )}
           <Card title="Actes réalisés pendant la consultation">
             <div className={styles.acts}>
               {ACT_CATALOG.map((a) => {
@@ -141,6 +182,17 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
               ))
             )}
           </Card>
+          {(recentExams.data ?? []).length > 0 && (
+            <Card title="Derniers résultats d’examens">
+              {(recentExams.data ?? []).slice(0, 4).map((o) => (
+                <div key={o.id} className={styles.historyItem}>
+                  <strong>{o.items.map((i) => i.label).join(', ')}</strong>
+                  {o.items.filter((i) => i.result).map((i) => <div key={i.code}>{i.label} : {i.result?.replace('.', ',')} {i.unit} {i.abnormal && <Badge tone="danger">Anormal</Badge>}</div>)}
+                  {o.report && <div className={styles.muted}>{o.report}</div>}
+                </div>
+              ))}
+            </Card>
+          )}
           <Card title="Facturation">
             {lines.map((l) => <div key={l.label} className={styles.summaryRow}><span>{l.label}{l.quantity > 1 ? ` × ${l.quantity}` : ''}</span><span>{formatMoney(l.quantity * l.unitPrice)}</span></div>)}
             <div className={`${styles.summaryRow} ${styles.summaryTotal}`}><span>Total</span><span>{formatMoney(total)}</span></div>
@@ -158,7 +210,7 @@ function Workspace({ consultation: c }: { consultation: Consultation }) {
       </div>
       <ConfirmDialog
         open={confirming} title="Terminer la consultation"
-        message={`Une facture de ${formatMoney(total)} sera envoyée à la caisse${rx.length ? ' et l’ordonnance à la pharmacie (délivrance après paiement)' : ''}. Cette action est définitive.`}
+        message={`Une facture de ${formatMoney(total)} sera envoyée à la caisse${rx.length && isEnabled('pharmacy') ? ', l’ordonnance à la pharmacie' : ''}${exams.length ? ' et les examens aux services concernés' : ''} (exécution après paiement). Cette action est définitive.`}
         confirmLabel="Terminer" busy={complete.isPending}
         onConfirm={() => complete.mutate({ id: c.id, draft: draft(), followUp }, { onSettled: () => setConfirming(false) })}
         onCancel={() => setConfirming(false)}

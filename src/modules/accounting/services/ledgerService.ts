@@ -1,6 +1,7 @@
 import type { LedgerEntry, PaymentMethod } from '@/core/types'
 import { simulateLatency } from '@/core/api/client'
 import { newId } from '@/core/api/mockDb'
+import { requirePermission } from '@/core/auth/guard'
 import { db } from '@/mocks/db'
 import { recordAudit } from '@/mocks/audit'
 
@@ -29,11 +30,25 @@ export const ledgerService = {
         { ...base, id: `${p.id}-c`, accountCode: '706', accountLabel: accountLabel('706'), debit: 0, credit: p.amount },
       ]
     })
-    return simulateLatency([...db.journal.all(), ...fromPayments].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)))
+    const fromPurchases = db.purchaseOrders.all().flatMap((o): LedgerEntry[] => {
+      const rows: LedgerEntry[] = o.receptions.flatMap((r, i): LedgerEntry[] => {
+        const base = { date: r.date, description: `Réception ${o.number} (${o.supplierName})`, source: 'payment' as const }
+        return [{ ...base, id: `${o.id}-r${i}-d`, accountCode: '601', accountLabel: accountLabel('601'), debit: r.amount, credit: 0 }, { ...base, id: `${o.id}-r${i}-c`, accountCode: '401', accountLabel: accountLabel('401'), debit: 0, credit: r.amount }]
+      })
+      if (o.status === 'paid' && o.paidAt) {
+        const amount = o.receptions.reduce((s, r) => s + r.amount, 0)
+        const account = o.paymentAccount ?? '521'
+        const base = { date: o.paidAt, description: `Règlement ${o.number} (${o.supplierName})`, source: 'payment' as const }
+        rows.push({ ...base, id: `${o.id}-p-d`, accountCode: '401', accountLabel: accountLabel('401'), debit: amount, credit: 0 }, { ...base, id: `${o.id}-p-c`, accountCode: account, accountLabel: accountLabel(account), debit: 0, credit: amount })
+      }
+      return rows
+    })
+    return simulateLatency([...db.journal.all(), ...fromPayments, ...fromPurchases].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)))
   },
 
   /** Écriture en partie double : un débit et un crédit de même montant. */
   async createEntry(input: NewJournalEntryInput): Promise<void> {
+    requirePermission('accounting:manage')
     if (!input.description.trim()) throw new Error('Le libellé est obligatoire.')
     if (input.debitAccount === input.creditAccount) throw new Error('Les comptes débité et crédité doivent être différents.')
     if (!Number.isFinite(input.amount) || input.amount <= 0) throw new Error('Le montant doit être supérieur à zéro.')

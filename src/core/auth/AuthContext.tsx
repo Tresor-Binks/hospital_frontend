@@ -13,8 +13,9 @@ interface AuthContextValue {
   role: Role | null
   /** Contrôle d'affichage uniquement : la vraie vérification sera faite par Django. */
   can: (permission: PermissionCode) => boolean
-  /** Rejette avec un message lisible si le code est incorrect. */
-  login: (userId: string, password: string) => Promise<void>
+  /** Rejette avec un message lisible si le code est incorrect. 'mustChange' : mot de passe temporaire à remplacer. */
+  login: (userId: string, password: string) => Promise<'ok' | 'mustChange'>
+  completeFirstLogin: (input: { userId: string; tempCode: string; password: string; confirm: string }) => Promise<void>
   logout: () => void
 }
 
@@ -35,9 +36,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [role],
   )
   const login = useCallback(async (id: string, password: string) => {
-    await authService.authenticate(id, password)
+    const result = await authService.authenticate(id, password)
+    if (result.status === 'mustChange') return 'mustChange' as const
     writeLocal(STORAGE_KEY, id)
     setUserId(id)
+    return 'ok' as const
+  }, [])
+  const completeFirstLogin = useCallback(async (input: { userId: string; tempCode: string; password: string; confirm: string }) => {
+    await authService.completeFirstLogin(input)
+    writeLocal(STORAGE_KEY, input.userId)
+    setUserId(input.userId)
   }, [])
   const logout = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY)
@@ -45,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUserId(null)
   }, [])
 
-  const value = useMemo(() => ({ user, role, can, login, logout }), [user, role, can, login, logout])
+  const value = useMemo(() => ({ user, role, can, login, completeFirstLogin, logout }), [user, role, can, login, completeFirstLogin, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

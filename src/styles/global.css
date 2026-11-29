@@ -3,6 +3,8 @@
   --radius: 10px;
   --radius-sm: 6px;
   --sidebar-width: 264px;
+  --sidebar-rail: 72px;
+  --sidebar-accent: #22b8d6;
   --topbar-height: 60px;
 
   --bg: #f4f6f9;
@@ -84,3 +86,29 @@ table { border-collapse: collapse; width: 100%; }
 /* Défilement possible partout, mais sans barre visible. */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+
+html.tauri-app,
+html.tauri-app body,
+html.tauri-app #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html.tauri-app input,
+html.tauri-app textarea,
+html.tauri-app [contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+html.tauri-app img,
+html.tauri-app svg {
+  -webkit-user-drag: none;
+}

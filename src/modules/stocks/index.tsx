@@ -1,18 +1,15 @@
 import { Boxes } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const stocksModule = createPlaceholderModule({
-  id: 'stocks',
-  label: 'Stocks',
-  description: 'Gestion des stocks de l’établissement',
-  icon: Boxes,
-  group: 'Logistique',
-  basePath: '/stocks',
-  plannedFeatures: [
-    'Inventaires périodiques',
-    'Alertes de seuil et de péremption',
-    'Transferts entre dépôts',
-    'Valorisation des stocks',
+export const stocksModule: ModuleManifest = {
+  id: 'stocks', label: 'Stocks', description: 'Produits, mouvements, alertes et inventaires', icon: Boxes, group: 'Logistique',
+  basePath: '/stocks', requiredPermission: 'stocks:view', implemented: true,
+  navItems: [{ label: 'Alertes', path: '' }, { label: 'Produits', path: 'produits' }, { label: 'Mouvements', path: 'mouvements' }, { label: 'Inventaires', path: 'inventaires' }],
+  routes: [
+    { index: true, element: lazyPage(() => import('./pages/StockAlertsPage')) },
+    { path: 'produits', element: lazyPage(() => import('./pages/ProductsPage')) },
+    { path: 'mouvements', element: lazyPage(() => import('./pages/StockMovementsPage')) },
+    { path: 'inventaires', element: lazyPage(() => import('./pages/InventoriesPage')) },
   ],
-})
+}

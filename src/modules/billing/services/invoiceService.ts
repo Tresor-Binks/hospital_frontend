@@ -1,6 +1,7 @@
 import type { Invoice, InvoiceLine } from '@/core/types'
 import { simulateLatency } from '@/core/api/client'
 import { newId, nextNumber } from '@/core/api/mockDb'
+import { requirePermission } from '@/core/auth/guard'
 import { db } from '@/mocks/db'
 import { recordAudit } from '@/mocks/audit'
 
@@ -13,6 +14,7 @@ export const invoiceService = {
   list: (): Promise<Invoice[]> => simulateLatency(db.invoices.all().sort((a, b) => b.issuedAt.localeCompare(a.issuedAt))),
 
   async create(input: NewInvoiceInput): Promise<Invoice> {
+    requirePermission('billing:manage')
     const patient = db.patients.get(input.patientId)
     if (!patient) throw new Error('Patient introuvable.')
     const lines = input.lines.filter((l) => l.label.trim())
@@ -30,6 +32,7 @@ export const invoiceService = {
   },
 
   async cancel({ id, reason }: { id: string; reason: string }): Promise<Invoice> {
+    requirePermission('billing:manage')
     const invoice = db.invoices.get(id)
     if (!invoice) throw new Error('Facture introuvable.')
     if (invoice.status === 'cancelled') throw new Error('Cette facture est déjà annulée.')

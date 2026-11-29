@@ -1,9 +1,11 @@
 import type { Appointment } from '@/core/types'
 import { simulateLatency } from '@/core/api/client'
 import { newId } from '@/core/api/mockDb'
+import { requirePermission } from '@/core/auth/guard'
 import { db } from '@/mocks/db'
 import { recordAudit } from '@/mocks/audit'
 import { doctorScope } from '@/mocks/scope'
+import { isOnLeave } from '@/modules/hr/services/hrService'
 import { hasActiveAdmission } from '@/modules/reception/services/admissionService'
 
 export interface NewAppointmentInput { patientId: string; service: string; doctorName: string; scheduledAt: string; reason: string }
@@ -23,10 +25,12 @@ export const appointmentService = {
     simulateLatency(visible().filter((a) => a.status === 'checkedIn' || a.status === 'inConsultation').sort(byArrival)),
 
   async create(input: NewAppointmentInput): Promise<Appointment> {
+    requirePermission('appointments:manage')
     const patient = db.patients.get(input.patientId)
     if (!patient || patient.status !== 'active') throw new Error('Patient introuvable ou archivé.')
     const when = new Date(input.scheduledAt)
     if (Number.isNaN(when.getTime()) || when.getTime() < Date.now() - 5 * 60_000) throw new Error('La date du rendez-vous est déjà passée.')
+    if (isOnLeave(input.doctorName, when.toISOString())) throw new Error(`${input.doctorName} est en congé à cette date.`)
     const clash = db.appointments.all().find(
       (a) => a.doctorName === input.doctorName && a.status !== 'cancelled' && a.status !== 'done'
         && Math.abs(new Date(a.scheduledAt).getTime() - when.getTime()) < 20 * 60_000,
@@ -42,6 +46,7 @@ export const appointmentService = {
 
   /** Enregistre l'arrivée : le patient passe dans la file d'attente et une admission est créée. */
   async checkIn(id: string): Promise<Appointment> {
+    requirePermission('appointments:manage')
     const appointment = db.appointments.get(id)
     if (!appointment || appointment.status !== 'scheduled') throw new Error('Ce rendez-vous ne peut plus être enregistré.')
     if (hasActiveAdmission(appointment.patientId)) throw new Error('Ce patient est déjà admis ou en attente.')
@@ -56,6 +61,7 @@ export const appointmentService = {
   },
 
   async cancel(id: string): Promise<void> {
+    requirePermission('appointments:manage')
     const appointment = db.appointments.get(id)
     if (!appointment || (appointment.status !== 'scheduled' && appointment.status !== 'checkedIn')) {
       throw new Error('Ce rendez-vous ne peut plus être annulé.')

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
   Banknote, Calculator, CalendarClock, CalendarPlus, ClipboardList, Coins, FileClock, Pill, PackageX, Receipt,
-  Settings, ShieldCheck, Stethoscope, UserCog, UserPlus, Users, Activity, type LucideIcon,
+  Settings, ShieldCheck, Stethoscope, UserCog, UserPlus, Users, Activity, FlaskConical, BedDouble, Siren, Truck, BriefcaseBusiness, Boxes, type LucideIcon,
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from 'recharts'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -30,6 +30,11 @@ const QUICK_ACTIONS: QuickAction[] = [
   { label: 'Encaisser une facture', to: '/caisse', permission: 'cashier:manage', module: 'cashier', icon: Banknote },
   { label: 'Délivrer une ordonnance', to: '/pharmacie', permission: 'pharmacy:manage', module: 'pharmacy', icon: Pill },
   { label: 'Nouvelle facture', to: '/facturation?new=1', permission: 'billing:manage', module: 'billing', icon: Receipt },
+  { label: 'Traiter les analyses', to: '/laboratoire', permission: 'laboratory:manage', module: 'laboratory', icon: FlaskConical },
+  { label: 'Traiter les examens d’imagerie', to: '/imagerie', permission: 'imaging:manage', module: 'imaging', icon: Boxes },
+  { label: 'Gérer les lits', to: '/hospitalisation', permission: 'hospitalization:manage', module: 'hospitalization', icon: BedDouble },
+  { label: 'Nouvelle arrivée aux urgences', to: '/urgences?new=1', permission: 'emergency:manage', module: 'emergency', icon: Siren },
+  { label: 'Nouvelle commande', to: '/achats?new=1', permission: 'procurement:manage', module: 'procurement', icon: Truck },
   { label: 'Nouvelle écriture', to: '/comptabilite?new=1', permission: 'accounting:manage', module: 'accounting', icon: Calculator },
   { label: 'Gérer les modules', to: '/administration', permission: 'administration:manage', module: 'administration', icon: Settings },
   { label: 'Nouvel utilisateur', to: '/utilisateurs?new=1', permission: 'users:manage', module: 'users', icon: UserCog },
@@ -56,6 +61,11 @@ export default function DashboardPage() {
     { show: allowed('cashier:view', 'cashier'), label: 'Encaissé aujourd’hui', value: formatMoney(d.collectedToday), icon: Coins },
     { show: allowed('pharmacy:view', 'pharmacy'), label: 'Ordonnances à délivrer', value: d.prescriptionsReady, icon: Pill, hint: `${d.prescriptionsAwaitingPayment} en attente de paiement` },
     { show: allowed('pharmacy:view', 'pharmacy'), label: 'Produits sous le seuil', value: d.lowStockProducts, icon: PackageX },
+    { show: allowed('laboratory:view', 'laboratory') || allowed('imaging:view', 'imaging'), label: 'Examens à traiter', value: d.examsToProcess, icon: FlaskConical },
+    { show: allowed('hospitalization:view', 'hospitalization'), label: 'Lits occupés', value: `${d.bedsUsed} / ${d.bedsTotal}`, icon: BedDouble, hint: `${d.stayRequests} demande(s) de lit` },
+    { show: allowed('emergency:view', 'emergency'), label: 'Urgences en attente', value: d.emergenciesWaiting, icon: Siren },
+    { show: allowed('procurement:view', 'procurement'), label: 'Commandes en cours', value: d.ordersOpen, icon: Truck },
+    { show: allowed('hr:view', 'hr'), label: 'Congés à traiter', value: d.leavesPending, icon: BriefcaseBusiness },
     { show: allowed('audit:view', 'audit'), label: 'Actions tracées aujourd’hui', value: d.auditToday, icon: Activity },
     { show: allowed('users:view', 'users'), label: 'Utilisateurs actifs', value: d.activeUsers, icon: UserCog },
   ]

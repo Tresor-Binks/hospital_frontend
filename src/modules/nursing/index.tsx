@@ -1,18 +1,10 @@
 import { HeartHandshake } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const nursingModule = createPlaceholderModule({
-  id: 'nursing',
-  label: 'Soins infirmiers',
-  description: 'Suivi des soins et des constantes',
-  icon: HeartHandshake,
-  group: 'Clinique',
-  basePath: '/soins-infirmiers',
-  plannedFeatures: [
-    'Plan de soins par patient',
-    'Saisie des constantes vitales',
-    'Administration des traitements',
-    'Transmissions entre équipes',
-  ],
-})
+export const nursingModule: ModuleManifest = {
+  id: 'nursing', label: 'Soins infirmiers', description: 'Constantes et soins', icon: HeartHandshake, group: 'Clinique',
+  basePath: '/soins-infirmiers', requiredPermission: 'nursing:view', implemented: true,
+  navItems: [{ label: 'Patients en soins', path: '' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/NursingPage')) }],
+}

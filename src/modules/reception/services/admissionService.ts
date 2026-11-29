@@ -1,6 +1,8 @@
 import type { Admission, Appointment } from '@/core/types'
 import { simulateLatency } from '@/core/api/client'
 import { newId } from '@/core/api/mockDb'
+import { requirePermission } from '@/core/auth/guard'
+import { isOnLeave } from '@/modules/hr/services/hrService'
 import { db } from '@/mocks/db'
 import { recordAudit } from '@/mocks/audit'
 
@@ -16,6 +18,8 @@ export const admissionService = {
 
   /** Arrivée sans rendez-vous : crée l'admission ET place le patient dans la file du médecin. */
   async createWalkIn(input: NewAdmissionInput): Promise<Admission> {
+    requirePermission('reception:manage')
+    if (isOnLeave(input.doctorName, new Date().toISOString())) throw new Error(`${input.doctorName} est en congé aujourd’hui.`)
     const patient = db.patients.get(input.patientId)
     if (!patient || patient.status !== 'active') throw new Error('Patient introuvable ou archivé.')
     if (hasActiveAdmission(patient.id)) throw new Error('Ce patient est déjà admis ou en attente.')

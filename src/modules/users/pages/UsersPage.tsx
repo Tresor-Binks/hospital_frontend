@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { UserPlus } from 'lucide-react'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -9,12 +10,12 @@ import { RequirePermission } from '@/core/auth/RequirePermission'
 import { useAuth } from '@/core/auth/AuthContext'
 import { useAction } from '@/core/api/useAction'
 import { ROLES } from '@/core/auth/roles'
-import type { RoleId, User } from '@/core/types'
+import type { RoleId } from '@/core/types'
 import { useNewParam } from '@/lib/useNewParam'
 import { UserForm } from '../components/UserForm'
-import { userService } from '../services/userService'
+import { userService, type UserRow } from '../services/userService'
 
-const filters: TableFilter<User>[] = [
+const filters: TableFilter<UserRow>[] = [
   { key: 'role', label: 'Profil', options: ROLES.map((r) => ({ value: r.id, label: r.label })), matches: (u, v) => u.roleId === v },
   { key: 'status', label: 'Statut', options: [{ value: 'active', label: 'Actifs' }, { value: 'inactive', label: 'Désactivés' }], matches: (u, v) => (v === 'active') === u.active },
 ]
@@ -24,11 +25,13 @@ export default function UsersPage() {
   const canManage = can('users:manage')
   const [creating, setCreating] = useNewParam()
   const query = useQuery({ queryKey: ['users'], queryFn: userService.listUsers })
-  const create = useAction(userService.create, { success: (u) => `Compte de ${u.fullName} créé`, onSuccess: () => setCreating(false) })
+  const [codeInfo, setCodeInfo] = useState<{ fullName: string; tempCode: string } | null>(null)
+  const create = useAction(userService.create, { success: (r) => `Compte de ${r.user.fullName} créé`, onSuccess: (r) => { setCreating(false); setCodeInfo({ fullName: r.user.fullName, tempCode: r.tempCode }) } })
+  const reset = useAction(userService.resetPassword, { onSuccess: (r) => setCodeInfo(r) })
   const setActive = useAction(userService.setActive, { success: 'Statut du compte mis à jour' })
   const changeRole = useAction(userService.changeRole, { success: 'Profil modifié' })
 
-  const columns: Column<User>[] = [
+  const columns: Column<UserRow>[] = [
     { key: 'fullName', header: 'Nom', sortValue: (u) => u.fullName, render: (u) => <strong>{u.fullName}{u.id === me?.id && ' (vous)'}</strong> },
     { key: 'email', header: 'Courriel' },
     {
@@ -39,12 +42,15 @@ export default function UsersPage() {
         </select>
       ) : ROLES.find((r) => r.id === u.roleId)?.label,
     },
-    { key: 'active', header: 'Statut', render: (u) => <Badge tone={u.active ? 'success' : 'neutral'}>{u.active ? 'Actif' : 'Désactivé'}</Badge> },
+    { key: 'active', header: 'Statut', render: (u) => <><Badge tone={u.active ? 'success' : 'neutral'}>{u.active ? 'Actif' : 'Désactivé'}</Badge> {u.pendingFirstLogin && <Badge tone="warning">Première connexion en attente</Badge>}</> },
     {
       key: 'actions', header: '', align: 'right',
       render: (u) => u.id !== me?.id && (
         <RequirePermission permission="users:manage">
-          <Button variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: !u.active })}>{u.active ? 'Désactiver' : 'Réactiver'}</Button>
+          <span style={{ display: 'inline-flex', gap: 6 }}>
+            <Button variant="secondary" onClick={() => reset.mutate(u.id)}>Réinitialiser le mot de passe</Button>
+            <Button variant="secondary" onClick={() => setActive.mutate({ id: u.id, active: !u.active })}>{u.active ? 'Désactiver' : 'Réactiver'}</Button>
+          </span>
         </RequirePermission>
       ),
     },
@@ -61,6 +67,11 @@ export default function UsersPage() {
         loading={query.isLoading} error={query.error} onRetry={() => query.refetch()}
         searchText={(u) => `${u.fullName} ${u.email}`} searchPlaceholder="Nom, courriel…" filters={filters}
       />
+      <Modal open={!!codeInfo} title="Code temporaire" onClose={() => setCodeInfo(null)} footer={<Button onClick={() => setCodeInfo(null)}>J’ai noté le code</Button>}>
+        <p>Transmettez ce code à <strong>{codeInfo?.fullName}</strong>. À sa première connexion, il devra définir son propre mot de passe.</p>
+        <p style={{ fontSize: 28, fontWeight: 700, letterSpacing: 4, textAlign: 'center', margin: '16px 0' }} aria-label="Code temporaire">{codeInfo?.tempCode}</p>
+        <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Ce code n’est affiché qu’une seule fois.</p>
+      </Modal>
       <Modal open={creating} title="Nouvel utilisateur" onClose={() => setCreating(false)}>
         <UserForm busy={create.isPending} onCancel={() => setCreating(false)} onSubmit={(v) => create.mutate(v)} />
       </Modal>

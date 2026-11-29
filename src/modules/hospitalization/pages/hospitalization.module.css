@@ -1,0 +1,6 @@
+.ward { margin-bottom: 20px; }
+.wardTitle { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--text-muted); font-size: 13px; font-weight: 400; }
+.beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+.bed { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); display: grid; gap: 2px; }
+.occupied { border-color: var(--primary); background: var(--primary-soft); }

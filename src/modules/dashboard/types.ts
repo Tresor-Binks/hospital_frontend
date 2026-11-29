@@ -14,6 +14,13 @@ export interface DashboardOverview {
   prescriptionsAwaitingPayment: number
   auditToday: number
   activeUsers: number
+  examsToProcess: number
+  bedsUsed: number
+  bedsTotal: number
+  stayRequests: number
+  emergenciesWaiting: number
+  ordersOpen: number
+  leavesPending: number
   consultationsByDay: ChartPoint[]
   revenueByDay: ChartPoint[]
   paymentMethods: ChartPoint[]

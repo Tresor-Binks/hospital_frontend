@@ -2,6 +2,7 @@ import type { CashSession, Invoice, Payment, PaymentMethod } from '@/core/types'
 import { simulateLatency } from '@/core/api/client'
 import { newId } from '@/core/api/mockDb'
 import { getCurrentActor } from '@/core/auth/actor'
+import { requirePermission } from '@/core/auth/guard'
 import { db } from '@/mocks/db'
 import { recordAudit } from '@/mocks/audit'
 import { cashierScope } from '@/mocks/scope'
@@ -37,6 +38,7 @@ export const cashierService = {
   },
 
   async openSession(openingBalance: number): Promise<CashSession> {
+    requirePermission('cashier:manage')
     const actor = getCurrentActor()
     if (!actor) throw new Error('Utilisateur non identifié.')
     if (openSessionOf(actor.fullName)) throw new Error('Une session de caisse est déjà ouverte.')
@@ -50,6 +52,7 @@ export const cashierService = {
   },
 
   async closeSession({ id, countedCash }: { id: string; countedCash: number }): Promise<CashSession> {
+    requirePermission('cashier:manage')
     const session = db.cashSessions.get(id)
     if (!session || session.status !== 'open') throw new Error('Session introuvable ou déjà clôturée.')
     if (!Number.isFinite(countedCash) || countedCash < 0) throw new Error('Montant compté invalide.')
@@ -61,6 +64,7 @@ export const cashierService = {
 
   /** Enregistre un paiement : met à jour la facture, la caisse (espèces) et le journal comptable. */
   async collect(input: CollectInput): Promise<Payment> {
+    requirePermission('cashier:manage')
     const actor = getCurrentActor()
     const session = actor ? openSessionOf(actor.fullName) : null
     if (!actor || !session) throw new Error('Ouvrez votre caisse avant d’encaisser.')

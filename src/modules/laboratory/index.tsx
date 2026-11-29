@@ -1,18 +1,10 @@
 import { FlaskConical } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const laboratoryModule = createPlaceholderModule({
-  id: 'laboratory',
-  label: 'Laboratoire',
-  description: 'Analyses biologiques',
-  icon: FlaskConical,
-  group: 'Clinique',
-  basePath: '/laboratoire',
-  plannedFeatures: [
-    'Demandes d’analyses',
-    'Saisie et validation des résultats',
-    'Catalogue des examens',
-    'Impression des comptes rendus',
-  ],
-})
+export const laboratoryModule: ModuleManifest = {
+  id: 'laboratory', label: 'Laboratoire', description: 'Analyses biologiques', icon: FlaskConical, group: 'Clinique',
+  basePath: '/laboratoire', requiredPermission: 'laboratory:view', implemented: true,
+  navItems: [{ label: 'Demandes d’analyses', path: '' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/LaboratoryPage')) }],
+}

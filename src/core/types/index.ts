@@ -14,7 +14,12 @@ export type RoleId =
   | 'labTechnician' | 'pharmacist' | 'cashier' | 'accountant' | 'auditor'
 
 /** Code de permission, ex. "patients:view" ou "billing:manage". */
-export type PermissionCode = `${ModuleId}:${'view' | 'manage'}`
+export type PermissionCode =
+  | `${ModuleId}:${'view' | 'manage'}`
+  /** Prescrire une hospitalisation ou une sortie (médecin). */
+  | 'hospitalization:order'
+  /** Décider de l'orientation d'un patient aux urgences (médecin). */
+  | 'emergency:decide'
 
 export interface Permission {
   code: PermissionCode
@@ -116,6 +121,8 @@ export interface Consultation {
   diagnosis?: string
   acts?: ConsultationAct[]
   prescriptionDraft?: PrescriptionLine[]
+  examRequests?: ExamRequest[]
+  hospitalizationRequest?: { ward: string; reason: string }
   status: ConsultationStatus
   invoiceId?: ID
   prescriptionId?: ID
@@ -230,4 +237,153 @@ export interface AppNotification {
   message: string
   createdAt: string
   read: boolean
+  /** Page à ouvrir au clic. */
+  to?: string
 }
+
+// ---------- Examens (laboratoire et imagerie)
+export type ExamKind = 'lab' | 'imaging'
+export interface ExamRequest { kind: ExamKind; code: string; label: string; price: number }
+export interface ExamItem {
+  code: string
+  label: string
+  price: number
+  unit?: string
+  reference?: string
+  result?: string
+  abnormal?: boolean
+}
+export type ExamStatus = 'requested' | 'inProgress' | 'completed'
+export interface ExamOrder {
+  id: ID
+  number: string
+  kind: ExamKind
+  consultationId?: ID
+  patientId: ID
+  patientName: string
+  doctorName: string
+  requestedAt: string
+  items: ExamItem[]
+  invoiceId?: ID
+  status: ExamStatus
+  startedAt?: string
+  completedAt?: string
+  performedBy?: string
+  /** Compte rendu (imagerie). */
+  report?: string
+}
+
+// ---------- Hospitalisation, soins, urgences
+export interface Bed { id: ID; ward: string; label: string; dailyRate: number }
+export type StayStatus = 'requested' | 'active' | 'discharged' | 'cancelled'
+export interface Stay {
+  id: ID
+  number: string
+  patientId: ID
+  patientName: string
+  doctorName: string
+  ward: string
+  reason: string
+  source: 'consultation' | 'emergency'
+  requestedAt: string
+  status: StayStatus
+  bedId?: ID
+  admittedAt?: string
+  dischargeOrderedBy?: string
+  dischargeOrderedAt?: string
+  dischargedAt?: string
+  invoiceId?: ID
+}
+export interface CareRecord {
+  id: ID
+  patientId: ID
+  patientName: string
+  stayId?: ID
+  emergencyId?: ID
+  kind: 'vitals' | 'care'
+  recordedAt: string
+  recordedBy: string
+  vitals?: Vitals
+  careLabel?: string
+  price?: number
+  billed?: boolean
+  notes?: string
+}
+export type TriageLevel = 1 | 2 | 3 | 4
+export type EmergencyStatus = 'waiting' | 'inCare' | 'closed'
+export type EmergencyOutcome = 'discharged' | 'hospitalized' | 'transferred'
+export interface EmergencyCase {
+  id: ID
+  number: string
+  patientId: ID
+  patientName: string
+  arrivedAt: string
+  triage: TriageLevel
+  complaint: string
+  vitals?: Vitals
+  status: EmergencyStatus
+  registeredBy: string
+  assignedDoctor?: string
+  diagnosis?: string
+  outcome?: EmergencyOutcome
+  destination?: string
+  closedAt?: string
+  invoiceId?: ID
+  stayId?: ID
+}
+
+// ---------- Stocks et achats
+export interface InventoryLine { productId: ID; productName: string; systemQuantity: number; countedQuantity?: number }
+export interface Inventory {
+  id: ID
+  number: string
+  startedAt: string
+  startedBy: string
+  status: 'open' | 'validated'
+  validatedAt?: string
+  validatedBy?: string
+  lines: InventoryLine[]
+}
+export interface Supplier { id: ID; name: string; contact: string; phone: string; email: string; address: string; active: boolean }
+export type PurchaseStatus = 'draft' | 'ordered' | 'partial' | 'received' | 'paid' | 'cancelled'
+export interface PurchaseLine { productId: ID; productName: string; quantity: number; unitCost: number; receivedQuantity: number }
+export interface PurchaseReception { date: string; amount: number; by: string }
+export interface PurchaseOrder {
+  id: ID
+  number: string
+  supplierId: ID
+  supplierName: string
+  createdAt: string
+  createdBy: string
+  lines: PurchaseLine[]
+  status: PurchaseStatus
+  receptions: PurchaseReception[]
+  paidAt?: string
+  paymentAccount?: '571' | '521'
+}
+
+// ---------- Ressources humaines
+export interface Employee {
+  id: ID
+  fullName: string
+  jobTitle: string
+  department: string
+  phone: string
+  hireDate: string
+  status: 'active' | 'left'
+  userId?: ID
+}
+export type LeaveStatus = 'requested' | 'approved' | 'rejected'
+export interface LeaveRequest {
+  id: ID
+  employeeId: ID
+  employeeName: string
+  type: 'Congé annuel' | 'Maladie' | 'Maternité' | 'Autre'
+  startDate: string
+  endDate: string
+  reason?: string
+  status: LeaveStatus
+  requestedAt: string
+  decidedBy?: string
+}
+export interface DutyShift { id: ID; employeeId: ID; employeeName: string; date: string; shift: 'Jour' | 'Nuit'; department: string }

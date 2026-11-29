@@ -12,6 +12,6 @@ export const administrationModule: ModuleManifest = {
   requiredPermission: 'administration:view',
   alwaysEnabled: true,
   implemented: true,
-  navItems: [{ label: 'Modules', path: '' }],
+  navItems: [{ label: 'Services', path: '' }],
   routes: [{ index: true, element: lazyPage(() => import('./pages/ModulesAdminPage')) }],
 }

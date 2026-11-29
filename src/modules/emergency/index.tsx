@@ -1,18 +1,10 @@
 import { Siren } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const emergencyModule = createPlaceholderModule({
-  id: 'emergency',
-  label: 'Urgences',
-  description: 'Prise en charge des urgences',
-  icon: Siren,
-  group: 'Clinique',
-  basePath: '/urgences',
-  plannedFeatures: [
-    'Tri et niveaux de gravité',
-    'Tableau des patients en cours',
-    'Orientation vers un service',
-    'Statistiques d’activité',
-  ],
-})
+export const emergencyModule: ModuleManifest = {
+  id: 'emergency', label: 'Urgences', description: 'Tri et prise en charge des urgences', icon: Siren, group: 'Clinique',
+  basePath: '/urgences', requiredPermission: 'emergency:view', implemented: true,
+  navItems: [{ label: 'Patients aux urgences', path: '' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/EmergencyPage')) }],
+}

@@ -1,18 +1,10 @@
 import { ScanLine } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const imagingModule = createPlaceholderModule({
-  id: 'imaging',
-  label: 'Imagerie',
-  description: 'Examens d’imagerie médicale',
-  icon: ScanLine,
-  group: 'Clinique',
-  basePath: '/imagerie',
-  plannedFeatures: [
-    'Demandes d’examens',
-    'Planning des salles',
-    'Comptes rendus radiologiques',
-    'Archivage des images',
-  ],
-})
+export const imagingModule: ModuleManifest = {
+  id: 'imaging', label: 'Imagerie', description: 'Examens d’imagerie médicale', icon: ScanLine, group: 'Clinique',
+  basePath: '/imagerie', requiredPermission: 'imaging:view', implemented: true,
+  navItems: [{ label: 'Demandes d’examens', path: '' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/ImagingPage')) }],
+}

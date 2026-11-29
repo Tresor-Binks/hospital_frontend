@@ -8,6 +8,7 @@ import { consultationService } from '@/modules/consultations/services/consultati
 import { invoiceService } from '@/modules/billing/services/invoiceService'
 import { cashierService } from '@/modules/cashier/services/cashierService'
 import { pharmacyService } from '@/modules/pharmacy/services/pharmacyService'
+import { stockService } from '@/modules/stocks/services/stockService'
 import { ledgerService } from '@/modules/accounting/services/ledgerService'
 import { auditService } from '@/modules/audit/services/auditService'
 import { patientService } from '@/modules/patients/services/patientService'
@@ -58,9 +59,9 @@ describe('parcours patient entre les profils', () => {
     expect((await cashierService.currentSession())!.expectedBalance).toBe(session.openingBalance + first.invoice.total)
 
     as(PHARMACIST)
-    const before = (await pharmacyService.listProducts()).find((p) => p.id === 'm3')!.stockQuantity
+    const before = (await stockService.listProducts()).find((p) => p.id === 'm3')!.stockQuantity
     await pharmacyService.dispense(first.prescription!.id)
-    expect((await pharmacyService.listProducts()).find((p) => p.id === 'm3')!.stockQuantity).toBe(before - 2)
+    expect((await stockService.listProducts()).find((p) => p.id === 'm3')!.stockQuantity).toBe(before - 2)
     await expect(pharmacyService.dispense(first.prescription!.id)).rejects.toThrow(/déjà délivrée/)
 
     // Caissier : clôture avec écart

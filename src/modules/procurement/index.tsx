@@ -1,18 +1,10 @@
 import { Truck } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const procurementModule = createPlaceholderModule({
-  id: 'procurement',
-  label: 'Achats et fournisseurs',
-  description: 'Commandes et fournisseurs',
-  icon: Truck,
-  group: 'Logistique',
-  basePath: '/achats',
-  plannedFeatures: [
-    'Annuaire des fournisseurs',
-    'Bons de commande',
-    'Réceptions de marchandises',
-    'Suivi des factures fournisseurs',
-  ],
-})
+export const procurementModule: ModuleManifest = {
+  id: 'procurement', label: 'Achats et fournisseurs', description: 'Commandes, réceptions et fournisseurs', icon: Truck, group: 'Logistique',
+  basePath: '/achats', requiredPermission: 'procurement:view', implemented: true,
+  navItems: [{ label: 'Commandes', path: '' }, { label: 'Fournisseurs', path: 'fournisseurs' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/OrdersPage')) }, { path: 'fournisseurs', element: lazyPage(() => import('./pages/SuppliersPage')) }],
+}

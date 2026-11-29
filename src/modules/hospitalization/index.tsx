@@ -1,18 +1,10 @@
 import { BedDouble } from 'lucide-react'
-import { createPlaceholderModule } from '@/core/modules/createPlaceholderModule'
+import { lazyPage } from '@/core/modules/lazyPage'
+import type { ModuleManifest } from '@/core/modules/types'
 
-// Module en préparation : la structure existe, les pages seront développées dans une étape ultérieure.
-export const hospitalizationModule = createPlaceholderModule({
-  id: 'hospitalization',
-  label: 'Hospitalisation',
-  description: 'Lits, séjours et sorties',
-  icon: BedDouble,
-  group: 'Clinique',
-  basePath: '/hospitalisation',
-  plannedFeatures: [
-    'Plan d’occupation des lits',
-    'Admission et transfert de service',
-    'Suivi du séjour',
-    'Sortie et résumé de séjour',
-  ],
-})
+export const hospitalizationModule: ModuleManifest = {
+  id: 'hospitalization', label: 'Hospitalisation', description: 'Lits, séjours et sorties', icon: BedDouble, group: 'Clinique',
+  basePath: '/hospitalisation', requiredPermission: 'hospitalization:view', implemented: true,
+  navItems: [{ label: 'Lits et séjours', path: '' }],
+  routes: [{ index: true, element: lazyPage(() => import('./pages/HospitalizationPage')) }],
+}

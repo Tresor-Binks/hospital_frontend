@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ModuleId, ModuleState } from '@/core/types'
 import { moduleService } from './moduleService'
 import { MODULES } from './registry'
+import { CORE_MODULES } from './dependencies'
 import type { ModuleManifest } from './types'
 
 interface ModulesContextValue {
@@ -28,8 +29,7 @@ export function ModulesProvider({ children }: { children: ReactNode }) {
 
   const isEnabled = useCallback(
     (id: ModuleId) => {
-      const manifest = MODULES.find((m) => m.id === id)
-      if (manifest?.alwaysEnabled) return true
+      if (CORE_MODULES.includes(id)) return true
       return states.find((s) => s.moduleId === id)?.enabled ?? false
     },
     [states],
