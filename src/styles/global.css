@@ -86,3 +86,16 @@ table { border-collapse: collapse; width: 100%; }
 /* Défilement possible partout, mais sans barre visible. */
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Protections propres à l'application desktop Tauri.
+   La version web n'utilise jamais cette classe. */
+html.tauri-desktop,
+html.tauri-desktop body,
+html.tauri-desktop #root {
+  overscroll-behavior: none;
+}
+
+html.tauri-desktop {
+  background: var(--bg);
+}
+
